@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Zillow Enricher",
+  "version": "1.0.0",
+  "description": "Enriches Zillow listing pages with transit commute time, nearest MBTA T stop, and nearby grocery stores.",
+
+  "permissions": [
+    "storage"
+  ],
+
+  "host_permissions": [
+    "https://www.zillow.com/*",
+    "https://maps.googleapis.com/*",
+    "https://overpass-api.de/*",
+    "https://overpass.kumi.systems/*",
+    "https://api-v3.mbta.com/*"
+  ],
+
+  "background": {
+    "service_worker": "src/background/index.js",
+    "type": "module"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["https://www.zillow.com/homedetails/*"],
+      "js": ["dist/content.js"],
+      "css": ["assets/styles/panel.css"],
+      "run_at": "document_idle"
+    }
+  ],
+
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_title": "Zillow Enricher Settings",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  }
+}
