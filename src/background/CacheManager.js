@@ -10,8 +10,12 @@ export class CacheManager {
    * @param {string} zpid
    * @returns {Promise<object|null>}
    */
-  async get(zpid) {
-    const key = this._key(zpid);
+  /**
+   * @param {string} zpid
+   * @param {'transit'|'groceries'} section
+   */
+  async get(zpid, section) {
+    const key = this._key(zpid, section);
     const result = await chrome.storage.local.get(key);
     const entry = result[key];
     if (!entry) return null;
@@ -23,23 +27,26 @@ export class CacheManager {
   }
 
   /**
-   * Stores enrichment data for a listing with the current timestamp.
    * @param {string} zpid
+   * @param {'transit'|'groceries'} section
    * @param {object} data
    */
-  async set(zpid, data) {
-    const key = this._key(zpid);
+  async set(zpid, section, data) {
+    const key = this._key(zpid, section);
     await chrome.storage.local.set({
       [key]: { data, cachedAt: Date.now() },
     });
   }
 
   /**
-   * Forcefully removes a cached entry (e.g. for manual cache busting).
+   * Removes all cached sections for a listing (transit + groceries).
    * @param {string} zpid
    */
   async invalidate(zpid) {
-    await chrome.storage.local.remove(this._key(zpid));
+    await chrome.storage.local.remove([
+      this._key(zpid, 'transit'),
+      this._key(zpid, 'groceries'),
+    ]);
   }
 
   /**
@@ -64,7 +71,7 @@ export class CacheManager {
     }
   }
 
-  _key(zpid) {
-    return `${STORAGE_KEY_CACHE_PREFIX}${zpid}`;
+  _key(zpid, section) {
+    return `${STORAGE_KEY_CACHE_PREFIX}${zpid}:${section}`;
   }
 }

@@ -1,86 +1,47 @@
-import { SettingsManager } from './SettingsManager.js';
+import { SettingsManager } from '../shared/SettingsManager.js';
 import { STORAGE_KEY_CACHE_PREFIX } from '../shared/constants.js';
 
-const manager = new SettingsManager();
-const locationList = document.getElementById('locationList');
-const addLocationBtn = document.getElementById('addLocation');
-const googleApiKeyInput = document.getElementById('googleApiKey');
-const saveBtn = document.getElementById('saveBtn');
-const clearBtn = document.getElementById('clearBtn');
-const statusEl = document.getElementById('status');
+const mgr        = new SettingsManager();
+const configStatus = document.getElementById('configStatus');
+const settingsBtn  = document.getElementById('settingsBtn');
+const clearBtn     = document.getElementById('clearBtn');
+const statusEl     = document.getElementById('status');
 
-function createLocationRow(label = '', address = '') {
-  const row = document.createElement('div');
-  row.className = 'location-row';
-  row.innerHTML = `
-    <input name="label" type="text" placeholder="Label" value="${label}" spellcheck="false" />
-    <input name="address" type="text" placeholder="e.g. 1 Main St, Boston, MA" value="${address}" spellcheck="false" autocomplete="off" />
-    <button class="remove-btn" title="Remove">×</button>
-  `;
-  row.querySelector('.remove-btn').addEventListener('click', () => row.remove());
-  return row;
-}
+// Show current configuration status
+mgr.getSettings().then((settings) => {
+  const hasKey   = Boolean(settings.googleApiKey?.trim());
+  const locCount = settings.locations?.filter((l) => l.address).length ?? 0;
+  const lineCount = settings.enabledLines?.length ?? 0;
 
-function renderStatus(settings) {
-  const hasKey = Boolean(settings.googleApiKey?.trim());
-  const locCount = settings.locations?.filter(l => l.address).length ?? 0;
-  const configStatus = document.getElementById('configStatus');
   configStatus.innerHTML = [
     hasKey
       ? '<span style="color:#1a8a3a">✓ API key configured</span>'
-      : '<span style="color:#cc2200">✗ No API key — commute times disabled</span>',
+      : '<span style="color:#888">– No API key (commute times off)</span>',
     locCount > 0
-      ? `<span style="color:#1a8a3a">✓ ${locCount} location${locCount > 1 ? 's' : ''} configured</span>`
-      : '<span style="color:#cc2200">✗ No locations — commute times disabled</span>',
+      ? `<span style="color:#1a8a3a">✓ ${locCount} location${locCount > 1 ? 's' : ''}</span>`
+      : '<span style="color:#888">– No locations set</span>',
+    `<span style="color:#555">✓ ${lineCount} MBTA line${lineCount !== 1 ? 's' : ''} enabled</span>`,
   ].join('');
-}
-
-// Load saved settings
-manager.getSettings().then((settings) => {
-  const locations = settings.locations ?? [];
-  if (locations.length === 0) {
-    locationList.appendChild(createLocationRow());
-  } else {
-    locations.forEach(({ label, address }) =>
-      locationList.appendChild(createLocationRow(label, address))
-    );
-  }
-  if (settings.googleApiKey) googleApiKeyInput.value = settings.googleApiKey;
-  renderStatus(settings);
 });
 
-addLocationBtn.addEventListener('click', () => {
-  locationList.appendChild(createLocationRow());
+// Open the full settings options page
+settingsBtn.addEventListener('click', () => {
+  chrome.runtime.openOptionsPage();
 });
 
-saveBtn.addEventListener('click', async () => {
-  const rows = locationList.querySelectorAll('.location-row');
-  const locations = Array.from(rows)
-    .map((row) => ({
-      label: row.querySelector('[name="label"]').value.trim(),
-      address: row.querySelector('[name="address"]').value.trim(),
-    }))
-    .filter((loc) => loc.address); // keep rows with an address (label optional)
-
-  const googleApiKey = googleApiKeyInput.value.trim();
-
-  await manager.saveSettings({ locations, googleApiKey });
-  renderStatus({ locations, googleApiKey });
-  showStatus('Settings saved!', 'success');
-});
-
+// Clear all cached enrichment data
 clearBtn.addEventListener('click', async () => {
   const all = await chrome.storage.local.get(null);
   const cacheKeys = Object.keys(all).filter(
     (k) => k.startsWith(STORAGE_KEY_CACHE_PREFIX) || k.startsWith('ze_grocery_') || k === 'ze_mbta_stops'
   );
-  if (cacheKeys.length === 0) { showStatus('Cache is already empty.', 'success'); return; }
+  if (cacheKeys.length === 0) { showStatus('Cache already empty.'); return; }
   await chrome.storage.local.remove(cacheKeys);
-  showStatus(`Cleared ${cacheKeys.length} cache entry/entries.`, 'success');
+  showStatus(`Cleared ${cacheKeys.length} ${cacheKeys.length === 1 ? 'entry' : 'entries'}.`);
 });
 
-function showStatus(message, type) {
+function showStatus(message) {
   statusEl.textContent = message;
-  statusEl.className = type;
+  statusEl.className = 'success';
   setTimeout(() => { statusEl.textContent = ''; statusEl.className = ''; }, 3000);
 }

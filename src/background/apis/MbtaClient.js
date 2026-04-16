@@ -1,17 +1,19 @@
 /**
  * MbtaClient — Boston MBTA transit stop finder.
  *
- * Returns the nearest stop per subway line, sorted by walk time.
+ * Returns the nearest stop per subway line, sorted by distance.
+ * Which lines to include is controlled by the enabledLines setting.
  * Stop lists are fetched once and cached for 1 week.
  */
 import {
   MBTA_STOPS_URL,
   STORAGE_KEY_MBTA_STOPS,
   TTL_MBTA_STOPS,
+  DEFAULT_ENABLED_LINES,
 } from '../../shared/constants.js';
-import { haversineKm, walkingMinutes } from '../../shared/haversine.js';
+import { haversineKm } from '../../shared/haversine.js';
 
-// MBTA subway lines. Each entry maps a display name to its route IDs.
+// All supported MBTA subway lines. Visibility is controlled per-user via settings.
 const MBTA_LINES = [
   { name: 'Green',  routes: ['Green-B', 'Green-C', 'Green-D', 'Green-E'] },
   { name: 'Red',    routes: ['Red'] },
@@ -21,15 +23,17 @@ const MBTA_LINES = [
 
 export class MbtaClient {
   /**
-   * Returns the nearest stop for each MBTA subway line, sorted by walk time.
+   * Returns the nearest stop for each enabled MBTA subway line, sorted by distance.
    * @param {number} lat
    * @param {number} lng
-   * @returns {Promise<Array<{ line: string, stopName: string, walkMinutes: number }>>}
+   * @param {string[]} [enabledLines] — which lines to include; defaults to all four
+   * @returns {Promise<Array<{ line: string, stopName: string, distanceMi: number }>>}
    */
-  async getNearestStopPerLine(lat, lng) {
+  async getNearestStopPerLine(lat, lng, enabledLines = DEFAULT_ENABLED_LINES) {
     const lineStops = await this._getStopsPerLine();
 
     return lineStops
+      .filter(({ name }) => enabledLines.includes(name))
       .map(({ name, stops }) => {
         let nearest = null;
         let minDist = Infinity;
@@ -38,10 +42,11 @@ export class MbtaClient {
           if (d < minDist) { minDist = d; nearest = stop; }
         }
         if (!nearest) return null;
-        return { line: name, stopName: nearest.name, walkMinutes: walkingMinutes(minDist) };
+        const distanceMi = parseFloat((minDist * 0.621371).toFixed(1));
+        return { line: name, stopName: nearest.name, distanceMi };
       })
       .filter(Boolean)
-      .sort((a, b) => a.walkMinutes - b.walkMinutes);
+      .sort((a, b) => a.distanceMi - b.distanceMi);
   }
 
   async _getStopsPerLine() {

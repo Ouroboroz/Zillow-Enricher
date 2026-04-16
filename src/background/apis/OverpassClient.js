@@ -4,6 +4,7 @@ import {
   GROCERY_RADIUS_M,
   STORAGE_KEY_GROCERY_PREFIX,
   TTL_LISTING,
+  DEFAULT_HIGHLIGHT_STORES,
 } from '../../shared/constants.js';
 
 const OVERPASS_SERVERS = [
@@ -13,17 +14,6 @@ const OVERPASS_SERVERS = [
 
 const GROCERY_SHOP_TYPES = ['supermarket', 'grocery', 'greengrocer', 'food'];
 
-const HIGHLIGHT_STORES = [
-  'whole foods',
-  "trader joe's",
-  'trader joes',
-  'market basket',
-  'stop & shop',
-  'stop and shop',
-  '99 asian',
-  'h mart',
-  'hmart',
-];
 const HIGHLIGHT_RADIUS_MI = 1.0;
 
 // If fewer than GROCERY_COUNT results, expand and retry
@@ -32,16 +22,19 @@ const RADIUS_STEPS = [GROCERY_RADIUS_M, GROCERY_RADIUS_M * 2, GROCERY_RADIUS_M *
 export class OverpassClient {
   /**
    * Returns nearby grocery stores.
-   * - Highlighted stores (Whole Foods, Trader Joe's, H Mart, etc.) within 1 mile always
-   *   appear first, sorted by distance.
+   * - Highlighted stores within 1 mile always appear first, sorted by distance.
    * - Followed by up to GROCERY_COUNT nearest non-highlighted stores.
    *
+   * @param {number} lat
+   * @param {number} lng
+   * @param {string[]} [highlightStores] — store names to star; matched as case-insensitive substrings
+   *
    * Cache is keyed by ~1km grid cell so nearby listings share one Overpass fetch.
-   * Raw store coordinates are cached; distance is always recomputed per listing.
+   * Raw store coordinates are cached; distance and highlight are recomputed per listing.
    */
-  async getNearbyGroceries(lat, lng) {
+  async getNearbyGroceries(lat, lng, highlightStores = DEFAULT_HIGHLIGHT_STORES) {
     const allStores = await this._getAllStores(lat, lng);
-    return this._filter(allStores, lat, lng);
+    return this._filter(allStores, lat, lng, highlightStores);
   }
 
   // ── private ────────────────────────────────────────────────
@@ -63,19 +56,20 @@ export class OverpassClient {
   }
 
   /**
-   * Applies distance, highlight flag, and ordering — always called whether
-   * data came from cache or a fresh fetch.
-   *
-   * Order: starred stores (by distance) → nearest non-starred (up to GROCERY_COUNT)
+   * Applies distance, highlight flag, and ordering.
+   * Order: starred stores (by distance, within 1 mi) → nearest non-starred (up to GROCERY_COUNT)
    */
-  _filter(stores, lat, lng) {
+  _filter(stores, lat, lng, highlightStores) {
+    // Lowercase the user-configured highlight store names for substring matching
+    const highlights = highlightStores.map((s) => s.toLowerCase());
+
     const withDist = stores
       .map((s) => ({
         name: s.name,
         lat: s.lat,
         lng: s.lng,
         distanceMi: parseFloat((haversineKm(lat, lng, s.lat, s.lng) * 0.621371).toFixed(1)),
-        highlight: this._isHighlight(s.name),
+        highlight: this._isHighlight(s.name, highlights),
       }))
       .sort((a, b) => a.distanceMi - b.distanceMi);
 
@@ -138,9 +132,9 @@ export class OverpassClient {
       .filter(Boolean);
   }
 
-  _isHighlight(name) {
+  _isHighlight(name, highlights) {
     const lower = name.toLowerCase();
-    return HIGHLIGHT_STORES.some((h) => lower.includes(h));
+    return highlights.some((h) => lower.includes(h));
   }
 
   _cacheKey(lat, lng) {

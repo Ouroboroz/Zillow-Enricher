@@ -33,3 +33,17 @@ export const GROCERY_RADIUS_M = 2000;
 // MBTA route types to include (subway lines only)
 // 0 = Light Rail, 1 = Heavy Rail
 export const MBTA_ROUTE_TYPES = [0, 1];
+
+// Default MBTA lines shown in the panel (user can toggle in options)
+export const DEFAULT_ENABLED_LINES = ['Green', 'Red', 'Orange', 'Blue'];
+
+// Default highlighted grocery stores (shown first if within 1 mile)
+// Matched case-insensitively as substrings against store names from OpenStreetMap
+export const DEFAULT_HIGHLIGHT_STORES = [
+  'Whole Foods',
+  "Trader Joe's",
+  'Market Basket',
+  'Stop & Shop',
+  '99 Asian',
+  'H Mart',
+];

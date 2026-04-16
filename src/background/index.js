@@ -12,12 +12,20 @@ cacheManager.prune();
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   const { type, payload } = message;
 
-  if (type === MSG.ENRICH_LISTING) {
+  if (type === MSG.ENRICH_TRANSIT) {
     orchestrator
-      .enrich(payload)
+      .enrichTransit(payload)
       .then((data) => sendResponse({ ok: true, data }))
       .catch((err) => sendResponse({ ok: false, error: err.message ?? String(err) }));
-    return true; // keep channel open for async response
+    return true;
+  }
+
+  if (type === MSG.ENRICH_GROCERIES) {
+    orchestrator
+      .enrichGroceries(payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: err.message ?? String(err) }));
+    return true;
   }
 
   if (type === MSG.INVALIDATE_LISTING) {

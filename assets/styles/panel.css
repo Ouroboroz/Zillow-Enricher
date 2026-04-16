@@ -77,7 +77,22 @@
 .ze-store { margin-bottom: 2px; }
 .ze-store:last-child { margin-bottom: 0; }
 
-/* ── Loading skeleton ───────────────────────────────────── */
+/* ── Per-section spinner ────────────────────────────────── */
+.ze-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #e0e5eb;
+  border-top-color: #006aff;
+  border-radius: 50%;
+  animation: ze-spin 0.7s linear infinite;
+  vertical-align: middle;
+}
+@keyframes ze-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Loading skeleton (kept for full-panel loading states) ── */
 .ze-skeleton { animation: ze-pulse 1.4s ease-in-out infinite; }
 .ze-skel-block {
   display: inline-block;

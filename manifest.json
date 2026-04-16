@@ -23,16 +23,27 @@
 
   "content_scripts": [
     {
-      "matches": ["https://www.zillow.com/homedetails/*"],
+      "matches": ["https://www.zillow.com/*"],
+      "js": ["src/content/page-bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.zillow.com/*"],
       "js": ["dist/content.js"],
       "css": ["assets/styles/panel.css"],
       "run_at": "document_idle"
     }
   ],
 
+  "options_ui": {
+    "page": "src/options/index.html",
+    "open_in_tab": true
+  },
+
   "action": {
     "default_popup": "src/popup/index.html",
-    "default_title": "Zillow Enricher Settings",
+    "default_title": "Zillow Enricher",
     "default_icon": {
       "16": "assets/icons/icon16.png",
       "48": "assets/icons/icon48.png",

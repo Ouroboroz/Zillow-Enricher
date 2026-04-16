@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zillow Enricher Settings</title>
+  <title>Zillow Enricher</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      width: 340px;
+      width: 260px;
       background: #fff;
       color: #1a1a1a;
     }
@@ -17,105 +17,50 @@
     header {
       background: #006aff;
       color: #fff;
-      padding: 14px 16px;
+      padding: 12px 14px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
-    header h1 { font-size: 15px; font-weight: 600; }
+    header h1 { font-size: 14px; font-weight: 700; }
 
-    .content { padding: 16px; }
+    .content { padding: 14px; }
 
-    section { margin-bottom: 18px; }
-
-    .section-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #888;
-      margin-bottom: 8px;
-    }
-
-    .location-row {
+    #configStatus {
       display: flex;
-      gap: 6px;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-
-    .location-row input[name="label"] { width: 80px; flex-shrink: 0; }
-    .location-row input[name="address"] { flex: 1; }
-
-    .remove-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: #aaa;
-      font-size: 16px;
-      padding: 0 2px;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    .remove-btn:hover { color: #cc2200; }
-
-    #addLocation {
+      flex-direction: column;
+      gap: 5px;
       font-size: 12px;
-      color: #006aff;
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 2px 0;
-      font-weight: 600;
-    }
-    #addLocation:hover { text-decoration: underline; }
-
-    .field { margin-bottom: 10px; }
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: #555;
-      margin-bottom: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f0f0f0;
     }
 
-    input[type="text"], input[type="password"] {
+    .btn-row { display: flex; flex-direction: column; gap: 8px; }
+
+    button {
       width: 100%;
-      padding: 7px 10px;
-      border: 1px solid #d0d0d0;
-      border-radius: 6px;
-      font-size: 13px;
-      color: #1a1a1a;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    input:focus { border-color: #006aff; }
-    input::placeholder { color: #aaa; }
-
-    .hint { font-size: 11px; color: #888; margin-top: 3px; }
-
-    .btn-row { display: flex; gap: 8px; margin-top: 4px; }
-    button.primary, button.secondary {
-      flex: 1;
       padding: 9px 12px;
       border: none;
       border-radius: 6px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
-    button.primary { background: #006aff; color: #fff; }
-    button.primary:hover { background: #0055cc; }
+    button.primary   { background: #006aff; color: #fff; }
+    button.primary:hover   { background: #0055cc; }
     button.secondary { background: #f0f0f0; color: #555; }
     button.secondary:hover { background: #e0e0e0; }
 
     #status {
-      font-size: 12px;
+      font-size: 11px;
       text-align: center;
       margin-top: 10px;
-      min-height: 16px;
+      min-height: 14px;
     }
     #status.success { color: #1a8a3a; }
     #status.error   { color: #cc2200; }
@@ -128,24 +73,11 @@
   </header>
 
   <div class="content">
-    <section>
-      <div class="section-title">Locations <span style="font-weight:400;text-transform:none">(optional)</span></div>
-      <div id="locationList"></div>
-      <button id="addLocation">+ Add location</button>
-      <p class="hint" style="margin-top:6px">Transit time will be shown from each listing to these addresses.</p>
-    </section>
-
-    <section>
-      <div class="section-title">Google Maps API Key <span style="font-weight:400;text-transform:none">(required for transit times)</span></div>
-      <input id="googleApiKey" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" />
-      <p class="hint">Needs Distance Matrix API enabled.</p>
-    </section>
-
-    <div id="configStatus" style="margin-bottom:12px;display:flex;flex-direction:column;gap:4px;font-size:12px"></div>
+    <div id="configStatus"></div>
 
     <div class="btn-row">
-      <button id="saveBtn" class="primary">Save</button>
-      <button id="clearBtn" class="secondary">Clear Cache</button>
+      <button id="settingsBtn" class="primary">⚙️ Open Settings</button>
+      <button id="clearBtn" class="secondary">🗑️ Clear Cache</button>
     </div>
     <p id="status"></p>
   </div>

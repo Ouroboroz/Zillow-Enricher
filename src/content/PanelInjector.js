@@ -7,37 +7,42 @@ export class PanelInjector {
   }
 
   /**
-   * Creates the floating panel and attaches it to document.body.
-   * Shows a loading skeleton immediately.
+   * Creates the floating panel with per-section spinners.
+   * @param {boolean} [autoExpand]
    */
-  showLoading() {
+  showLoading(autoExpand = false) {
     this._removeExisting();
     this._panel = this._createPanel();
     this._setContent(`
-      <div class="ze-row ze-skeleton">
-        <span class="ze-skel-block" style="width:140px"></span>
-      </div>
-      <div class="ze-row ze-skeleton">
-        <span class="ze-skel-block" style="width:200px"></span>
-      </div>
-      <div class="ze-row ze-skeleton">
-        <span class="ze-skel-block" style="width:240px"></span>
-      </div>
+      <div id="ze-transit-section">${this._transitSpinner()}</div>
+      <div id="ze-groceries-section">${this._groceriesSpinner()}</div>
     `);
     document.body.appendChild(this._panel);
+    this._expanded = autoExpand;
+    if (autoExpand) this._panel.classList.add('ze-open');
   }
 
-  /**
-   * Replaces skeleton with real enrichment data.
-   */
-  inject(data) {
-    if (!this._panel) return;
-    this._setContent(this._buildHTML(data));
+  /** Returns true if the content drawer is currently open. */
+  isExpanded() {
+    return this._expanded;
   }
 
-  /**
-   * Shows an error state inside the panel.
-   */
+  /** Replaces the transit section with loaded data. */
+  injectTransit({ commutes, nearestStops }) {
+    this._setSection('ze-transit-section', this._buildTransitHTML(commutes, nearestStops));
+  }
+
+  /** Replaces the groceries section with loaded data. */
+  injectGroceries({ groceries, groceriesFailed }) {
+    this._setSection('ze-groceries-section', this._buildGroceriesHTML(groceries, groceriesFailed));
+  }
+
+  /** Shows a spinner in the groceries section (used by the retry button). */
+  showGroceriesLoading() {
+    this._setSection('ze-groceries-section', this._groceriesSpinner());
+  }
+
+  /** Shows a fatal error that replaces the whole panel content. */
   showError(message) {
     if (!this._panel) return;
     this._setContent(`
@@ -79,6 +84,12 @@ export class PanelInjector {
     this._panel.querySelector('#ze-content').innerHTML = html;
   }
 
+  _setSection(id, html) {
+    if (!this._panel) return;
+    const el = this._panel.querySelector(`#${id}`);
+    if (el) el.innerHTML = html;
+  }
+
   _toggleExpanded() {
     this._expanded = !this._expanded;
     this._panel.classList.toggle('ze-open', this._expanded);
@@ -88,10 +99,25 @@ export class PanelInjector {
     document.getElementById(PANEL_ID)?.remove();
   }
 
-  _buildHTML({ commutes, nearestStops, groceries, groceriesFailed }) {
+  _transitSpinner() {
+    return `<div class="ze-row">
+      <span class="ze-icon">🚇</span>
+      <span class="ze-label">Transit</span>
+      <span class="ze-value"><span class="ze-spinner"></span></span>
+    </div>`;
+  }
+
+  _groceriesSpinner() {
+    return `<div class="ze-row">
+      <span class="ze-icon">🛒</span>
+      <span class="ze-label">Groceries</span>
+      <span class="ze-value"><span class="ze-spinner"></span></span>
+    </div>`;
+  }
+
+  _buildTransitHTML(commutes, nearestStops) {
     const rows = [];
 
-    // Commute times
     if (commutes?.length) {
       for (const c of commutes) {
         if (c.transit === null) continue;
@@ -105,12 +131,11 @@ export class PanelInjector {
       }
     }
 
-    // Nearest stop per line
     if (nearestStops?.length) {
-      const stopRows = nearestStops.map(({ line, stopName, walkMinutes }) => `
+      const stopRows = nearestStops.map(({ line, stopName, distanceMi }) => `
         <div class="ze-stop-row">
           <span class="ze-line-badge ze-line-${line.toLowerCase()}">${line}</span>
-          <span>${stopName} <span class="ze-muted">· ${walkMinutes} min walk</span></span>
+          <span>${stopName} <span class="ze-muted">· ${distanceMi} mi</span></span>
         </div>
       `).join('');
       rows.push(`<div class="ze-row">
@@ -120,30 +145,31 @@ export class PanelInjector {
       </div>`);
     }
 
-    // Grocery stores
-    if (groceries?.length) {
-      const stores = groceries.map(g =>
-        `<div class="ze-store ${g.highlight ? 'ze-store-highlight' : ''}">${g.name} <span class="ze-dist">${g.distanceMi} mi</span></div>`
-      ).join('');
-      rows.push(`<div class="ze-row">
-        <span class="ze-icon">🛒</span>
-        <span class="ze-label">Groceries</span>
-        <span class="ze-value">${stores}</span>
-      </div>`);
-    } else if (groceriesFailed) {
-      rows.push(`<div class="ze-row">
+    return rows.length ? rows.join('') : `<div class="ze-row ze-muted">No transit data.</div>`;
+  }
+
+  _buildGroceriesHTML(groceries, groceriesFailed) {
+    if (groceriesFailed) {
+      return `<div class="ze-row">
         <span class="ze-icon">🛒</span>
         <span class="ze-label">Groceries</span>
         <span class="ze-value ze-muted">Unavailable
           <button class="ze-reload-btn" id="ze-reload-groceries">↺ Retry</button>
         </span>
-      </div>`);
+      </div>`;
     }
 
-    if (rows.length === 0) {
-      rows.push(`<div class="ze-row ze-muted">No data available.</div>`);
+    if (groceries?.length) {
+      const stores = groceries.map(g =>
+        `<div class="ze-store ${g.highlight ? 'ze-store-highlight' : ''}">${g.name} <span class="ze-dist">${g.distanceMi} mi</span></div>`
+      ).join('');
+      return `<div class="ze-row">
+        <span class="ze-icon">🛒</span>
+        <span class="ze-label">Groceries</span>
+        <span class="ze-value">${stores}</span>
+      </div>`;
     }
 
-    return rows.join('');
+    return `<div class="ze-row ze-muted">No grocery stores found.</div>`;
   }
 }

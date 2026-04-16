@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zillow Enricher — Settings</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f6f8;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #006aff;
+      color: #fff;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { font-size: 18px; font-weight: 700; }
+    header .sub { font-size: 13px; opacity: 0.8; margin-left: auto; }
+
+    .page { max-width: 720px; margin: 32px auto; padding: 0 24px 48px; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e0e5eb;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #666;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    /* Locations */
+    .location-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .location-row input[name="label"]   { width: 110px; flex-shrink: 0; }
+    .location-row input[name="address"] { flex: 1; }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #bbb;
+      font-size: 18px;
+      padding: 0 4px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .remove-btn:hover { color: #cc2200; }
+
+    #addLocation {
+      font-size: 12px;
+      color: #006aff;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 0;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    #addLocation:hover { text-decoration: underline; }
+
+    /* Inputs */
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d0d0d0;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1a1a1a;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus { border-color: #006aff; }
+    input::placeholder { color: #aaa; }
+
+    /* MBTA Lines */
+    .line-toggles {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .line-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .line-toggle input[type="checkbox"] { display: none; }
+
+    .line-chip {
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      opacity: 0.35;
+      transition: opacity 0.15s;
+      cursor: pointer;
+    }
+    .line-toggle input:checked + .line-chip { opacity: 1; }
+
+    .chip-green  { background: #00843D; }
+    .chip-red    { background: #DA291C; }
+    .chip-orange { background: #ED8B00; }
+    .chip-blue   { background: #003DA5; }
+
+    /* Grocery highlights */
+    .hint { font-size: 12px; color: #888; margin-bottom: 12px; }
+
+    .store-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      min-height: 32px;
+    }
+
+    .store-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #eef3ff;
+      color: #003dbf;
+      border: 1px solid #c5d5ff;
+      border-radius: 20px;
+      padding: 4px 10px 4px 12px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .store-tag .tag-remove {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #6688cc;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0;
+    }
+    .store-tag .tag-remove:hover { color: #cc2200; }
+
+    .add-store-row {
+      display: flex;
+      gap: 8px;
+    }
+    .add-store-row input { flex: 1; max-width: 280px; }
+    .add-store-row button {
+      padding: 8px 16px;
+      background: #006aff;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .add-store-row button:hover { background: #0055cc; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 10px; margin-top: 8px; }
+    .btn-primary, .btn-secondary {
+      padding: 10px 22px;
+      border: none;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary   { background: #006aff; color: #fff; }
+    .btn-primary:hover   { background: #0055cc; }
+    .btn-secondary { background: #f0f0f0; color: #555; }
+    .btn-secondary:hover { background: #e0e0e0; }
+
+    #status {
+      font-size: 13px;
+      margin-top: 12px;
+      min-height: 18px;
+    }
+    #status.success { color: #1a8a3a; }
+    #status.error   { color: #cc2200; }
+  </style>
+</head>
+<body>
+  <header>
+    <span style="font-size:20px">🏠</span>
+    <h1>Zillow Enricher</h1>
+    <span class="sub">Settings</span>
+  </header>
+
+  <div class="page">
+
+    <!-- Commute Locations -->
+    <div class="card">
+      <div class="card-title">Commute Locations <span style="font-weight:400;text-transform:none;font-size:11px">(optional — requires Google Maps API key)</span></div>
+      <div id="locationList"></div>
+      <button id="addLocation">+ Add location</button>
+    </div>
+
+    <!-- Google Maps API Key -->
+    <div class="card">
+      <div class="card-title">Google Maps API Key <span style="font-weight:400;text-transform:none;font-size:11px">(required for transit times)</span></div>
+      <input id="googleApiKey" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" style="max-width:420px" />
+      <p class="hint" style="margin-top:6px">Needs the Distance Matrix API enabled. Leave blank to disable commute times.</p>
+    </div>
+
+    <!-- MBTA Lines -->
+    <div class="card">
+      <div class="card-title">MBTA Lines to Display</div>
+      <div class="line-toggles" id="lineToggles">
+        <label class="line-toggle">
+          <input type="checkbox" value="Green" id="line-green" />
+          <span class="line-chip chip-green">Green</span>
+        </label>
+        <label class="line-toggle">
+          <input type="checkbox" value="Red" id="line-red" />
+          <span class="line-chip chip-red">Red</span>
+        </label>
+        <label class="line-toggle">
+          <input type="checkbox" value="Orange" id="line-orange" />
+          <span class="line-chip chip-orange">Orange</span>
+        </label>
+        <label class="line-toggle">
+          <input type="checkbox" value="Blue" id="line-blue" />
+          <span class="line-chip chip-blue">Blue</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Highlighted Grocery Stores -->
+    <div class="card">
+      <div class="card-title">Highlighted Grocery Stores</div>
+      <p class="hint">These stores get a ★ and appear first in the panel if within 1 mile. Names are matched as substrings (case-insensitive).</p>
+      <div class="store-tags" id="storeTags"></div>
+      <div class="add-store-row">
+        <input id="newStoreInput" type="text" placeholder="e.g. Aldi, Costco, BJ's Wholesale…" spellcheck="false" />
+        <button id="addStoreBtn">Add</button>
+      </div>
+    </div>
+
+    <!-- Save / Clear -->
+    <div class="btn-row">
+      <button id="saveBtn" class="btn-primary">Save Settings</button>
+      <button id="clearBtn" class="btn-secondary">Clear Cache</button>
+    </div>
+    <p id="status"></p>
+
+  </div>
+
+  <script type="module" src="index.js"></script>
+</body>
+</html>
